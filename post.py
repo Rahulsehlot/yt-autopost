@@ -28,8 +28,11 @@ def youtube(channel):
 def build_client(channel):
     creds = Credentials(
         None,
-        refresh_token=(os.environ.get(f"YT_REFRESH_TOKEN_{channel}")
-                       or (os.environ.get("YT_REFRESH_TOKEN") if channel == "1" else None)),
+        refresh_token=(
+            os.environ.get("YT_REFRESH_TOKEN") if channel == "1"
+            else (os.environ.get("YT_REFRESH_TOKEN_2") or os.environ.get("YT_REFRESH_TOKEN_1")) if channel == "2"
+            else os.environ.get(f"YT_REFRESH_TOKEN_{channel}")
+       ), 
         client_id=os.environ["YT_CLIENT_ID"],
         client_secret=os.environ["YT_CLIENT_SECRET"],
         token_uri="https://oauth2.googleapis.com/token",
