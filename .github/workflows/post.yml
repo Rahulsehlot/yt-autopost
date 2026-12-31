@@ -10,6 +10,7 @@ permissions:
 
 concurrency:
   group: youtube-post
+  cancel-in-progress: false
 
 jobs:
   post:
@@ -25,9 +26,15 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_REFRESH_TOKEN_1: ${{ secrets.YT_REFRESH_TOKEN_1 }}
+          YT_REFRESH_TOKEN_2: ${{ secrets.YT_REFRESH_TOKEN_2 }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+          DRIVE_SCHEDULE_FILE_ID: ${{ vars.DRIVE_SCHEDULE_FILE_ID }}
       - name: Save status
+        if: ${{ always() }}
         run: |
           git config user.name "autopost-bot"
           git config user.email "autopost-bot@users.noreply.github.com"
           git add schedule.csv
+          if [ -f posted-drive.json ]; then git add posted-drive.json; fi
           git diff --staged --quiet || (git commit -m "Update post status" && git push)
