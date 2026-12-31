@@ -70,8 +70,11 @@ def drive_client():
     return build("drive", "v3", credentials=creds)
 
 
-def download_drive(drive, file_id, destination):
-    request = drive.files().get_media(fileId=file_id, supportsAllDrives=True)
+def download_drive(drive, file_id, destination, *, export_csv=False):
+    if export_csv:
+        request = drive.files().export_media(fileId=file_id, mimeType="text/csv")
+    else:
+        request = drive.files().get_media(fileId=file_id, supportsAllDrives=True)
     downloader = MediaIoBaseDownload(destination, request, chunksize=8 * 1024 * 1024)
     done = False
     while not done:
@@ -86,8 +89,17 @@ def save_state(state):
 
 def drive_main(csv_id):
     drive = drive_client()
+    metadata = drive.files().get(
+        fileId=csv_id, fields="mimeType", supportsAllDrives=True
+    ).execute()
+    mime_type = metadata["mimeType"]
     content = io.BytesIO()
-    download_drive(drive, csv_id, content)
+    if mime_type == "application/vnd.google-apps.spreadsheet":
+        download_drive(drive, csv_id, content, export_csv=True)
+    elif mime_type.startswith("application/vnd.google-apps."):
+        raise ValueError("Schedule must be a Google Sheet or an uploaded CSV file")
+    else:
+        download_drive(drive, csv_id, content)
     reader = csv.DictReader(io.StringIO(content.getvalue().decode("utf-8-sig")))
     required = {"id", "drive_file_id", "title", "description", "publish_at", "channel"}
     if not required.issubset(reader.fieldnames or []):
