@@ -12,7 +12,7 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
 
 CSV_PATH = "schedule.csv"
-MAX_PER_RUN = 2
+MAX_PER_RUN = 6
 FIELDS = ["file", "title", "description", "tags", "publish_at", "status", "video_id", "error", "channel"]
 _clients = {}
 STATE_PATH = Path("posted-drive.json")
@@ -145,7 +145,7 @@ def drive_main(csv_id):
     if not due:
         print("Nothing due in Drive.")
         return
-
+    due.sort(key=lambda r: datetime.fromisoformat(r["publish_at"]))
     for row in due[:MAX_PER_RUN]:
         entry_id = row["id"].strip()
         with TemporaryDirectory() as folder:
